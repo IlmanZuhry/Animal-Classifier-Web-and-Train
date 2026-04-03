@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Animal Classifier – Cat · Dog · Wild</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f0f9ff 0%, #fef9ee 50%, #f0fdf4 100%);
+      color: #1e293b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      text-align: center;
+      margin-bottom: 40px;
+    }
+
+    header h1 {
+      font-size: clamp(1.8rem, 5vw, 2.8rem);
+      font-weight: 700;
+      background: linear-gradient(135deg, #f97316, #0ea5e9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: #64748b;
+      margin-top: 8px;
+      font-size: 0.95rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 20px;
+      padding: 36px;
+      box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
+    }
+
+    /* ── Drop Zone ── */
+    #drop-zone {
+      border: 2px dashed #94d5f5;
+      border-radius: 14px;
+      padding: 48px 24px;
+      text-align: center;
+      cursor: pointer;
+      background: #f0f9ff;
+      transition: border-color .25s, background .25s;
+    }
+
+    #drop-zone:hover,
+    #drop-zone.dragover {
+      border-color: #0ea5e9;
+      background: #e0f2fe;
+    }
+
+    #drop-zone .icon {
+      font-size: 2.8rem;
+      margin-bottom: 12px;
+    }
+
+    #drop-zone p {
+      color: #64748b;
+      font-size: 0.9rem;
+    }
+
+    #drop-zone span {
+      color: #0ea5e9;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #file-input {
+      display: none;
+    }
+
+    /* ── Preview ── */
+    #preview-wrap {
+      display: none;
+      margin-top: 24px;
+      text-align: center;
+    }
+
+    #preview-img {
+      max-height: 240px;
+      max-width: 100%;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    /* ── Button ── */
+    #predict-btn {
+      display: none;
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      background: linear-gradient(135deg, #f97316, #fb923c);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(249, 115, 22, 0.35);
+      transition: opacity .2s, transform .15s;
+    }
+
+    #predict-btn:hover {
+      opacity: .9;
+      transform: translateY(-1px);
+    }
+
+    #predict-btn:active {
+      transform: translateY(0);
+    }
+
+    #predict-btn:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.4);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      vertical-align: middle;
+      margin-right: 8px;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* ── Result ── */
+    #result {
+      display: none;
+      margin-top: 28px;
+    }
+
+    .result-label {
+      text-align: center;
+      font-size: 1.8rem;
+      font-weight: 700;
+      text-transform: capitalize;
+      background: linear-gradient(135deg, #f97316, #0ea5e9);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 4px;
+    }
+
+    .result-conf {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+
+    /* ── Bar chart ── */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bar-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    .bar-item .name {
+      width: 40px;
+      text-align: right;
+      text-transform: capitalize;
+      color: #475569;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 10px;
+      background: #f1f5f9;
+      border-radius: 99px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(90deg, #f97316, #0ea5e9);
+      transition: width .6s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .bar-item .pct {
+      width: 48px;
+      color: #64748b;
+    }
+
+    /* ── Error ── */
+    #error-msg {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      background: #fff1f2;
+      border: 1px solid #fecdd3;
+      border-radius: 10px;
+      color: #e11d48;
+      font-size: 0.88rem;
+    }
+
+    /* ── Reset ── */
+    #reset-btn {
+      display: none;
+      width: 100%;
+      margin-top: 14px;
+      padding: 11px;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #64748b;
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    #reset-btn:hover {
+      background: #f1f5f9;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>🐾 Animal Classifier</h1>
+    <p>Upload foto hewan — model AI akan memprediksi jenisnya</p>
+  </header>
+
+  <div class="card">
+
+    <!-- Drop Zone -->
+    <div id="drop-zone">
+      <div class="icon">🖼️</div>
+      <p>Drag &amp; drop gambar di sini, atau <span id="browse-link">pilih file</span></p>
+      <p style="margin-top:6px;font-size:.8rem;">JPG · PNG · WEBP</p>
+      <input type="file" id="file-input" accept="image/*" />
+    </div>
+
+    <!-- Preview -->
+    <div id="preview-wrap">
+      <img id="preview-img" src="" alt="preview" />
+    </div>
+
+    <!-- Predict Button -->
+    <button id="predict-btn">Prediksi Gambar</button>
+
+    <!-- Result -->
+    <div id="result">
+      <div class="result-label" id="res-label"></div>
+      <div class="result-conf" id="res-conf"></div>
+      <div class="bar-list" id="bar-list"></div>
+    </div>
+
+    <!-- Error -->
+    <div id="error-msg"></div>
+
+    <!-- Reset -->
+    <button id="reset-btn">← Upload Gambar Lain</button>
+
+  </div>
+
+  <script>
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const browseLink = document.getElementById('browse-link');
+    const previewWrap = document.getElementById('preview-wrap');
+    const previewImg = document.getElementById('preview-img');
+    const predictBtn = document.getElementById('predict-btn');
+    const resultDiv = document.getElementById('result');
+    const resLabel = document.getElementById('res-label');
+    const resConf = document.getElementById('res-conf');
+    const barList = document.getElementById('bar-list');
+    const errorMsg = document.getElementById('error-msg');
+    const resetBtn = document.getElementById('reset-btn');
+
+    let selectedFile = null;
+
+    browseLink.addEventListener('click', () => fileInput.click());
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', e => {
+      if (e.target.files[0]) handleFile(e.target.files[0]);
+    });
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('dragover');
+      if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+    });
+
+    function handleFile(file) {
+      selectedFile = file;
+      previewImg.src = URL.createObjectURL(file);
+      previewWrap.style.display = 'block';
+      predictBtn.style.display = 'block';
+      resultDiv.style.display = 'none';
+      errorMsg.style.display = 'none';
+      resetBtn.style.display = 'none';
+    }
+
+    predictBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+      predictBtn.disabled = true;
+      predictBtn.innerHTML = '<span class="spinner"></span> Memproses…';
+      errorMsg.style.display = 'none';
+      resultDiv.style.display = 'none';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+
+        const emoji = { cat: '🐱', dog: '🐶', wild: '🦁' };
+        resLabel.textContent = (emoji[data.prediction] || '🐾') + ' ' + data.prediction;
+        resConf.textContent = `Confidence: ${data.confidence}%`;
+
+        barList.innerHTML = '';
+        data.all.forEach(item => {
+          barList.innerHTML += `
+          <div class="bar-item">
+            <span class="name">${item.label}</span>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${item.confidence}%"></div>
+            </div>
+            <span class="pct">${item.confidence}%</span>
+          </div>`;
+        });
+
+        resultDiv.style.display = 'block';
+        resetBtn.style.display = 'block';
+        predictBtn.style.display = 'none';
+
+      } catch (err) {
+        errorMsg.textContent = '❌ ' + (err.message || 'Terjadi kesalahan, coba lagi.');
+        errorMsg.style.display = 'block';
+      } finally {
+        predictBtn.disabled = false;
+        predictBtn.innerHTML = 'Prediksi Gambar';
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      selectedFile = null;
+      fileInput.value = '';
+      previewWrap.style.display = 'none';
+      predictBtn.style.display = 'none';
+      resultDiv.style.display = 'none';
+      resetBtn.style.display = 'none';
+      errorMsg.style.display = 'none';
+    });
+  </script>
+</body>
+
+</html>
