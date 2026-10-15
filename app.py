@@ -73,6 +73,9 @@ def predict():
     with torch.no_grad():
         output = model(tensor)
         probs  = torch.softmax(output, dim=1)[0]
+        print("Raw output:", output)
+        print("Probabilities:", probs)
+        print("Predicted class:", CLASS_NAMES[probs.argmax().item()])
 
     results = [
         {"label": CLASS_NAMES[i], "confidence": round(probs[i].item() * 100, 2)}
